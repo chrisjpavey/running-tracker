@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Run Tracker">
+  <link rel="apple-touch-icon" href="icon.png">
+  <title>Running Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0d0d0d;
+      color: #f0f0f0;
+      min-height: 100vh;
+      padding-bottom: 40px;
+    }
+    
+    header {
+      padding: 24px 20px 16px;
+      padding-top: max(24px, env(safe-area-inset-top));
+      border-bottom: 1px solid #222;
+      background: linear-gradient(180deg, #141414 0%, #0d0d0d 100%);
+    }
+    
+    h1 {
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.5px;
+      color: #fff;
+    }
+    
+    .subtitle {
+      margin-top: 4px;
+      font-size: 14px;
+      color: #666;
+    }
+    
+    nav {
+      display: flex;
+      border-bottom: 1px solid #222;
+      background: #111;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    
+    .nav-btn {
+      flex: 1;
+      padding: 14px 16px;
+      border: none;
+      background: transparent;
+      color: #666;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s ease;
+    }
+    
+    .nav-btn.active {
+      color: #4ECDC4;
+      border-bottom-color: #4ECDC4;
+    }
+    
+    main {
+      padding: 20px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    
+    .tab { display: none; }
+    .tab.active { display: block; }
+    
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    
+    h2 {
+      font-size: 20px;
+      font-weight: 600;
+      color: #fff;
+    }
+    
+    .add-btn {
+      padding: 8px 16px;
+      border: 1px solid #4ECDC4;
+      border-radius: 6px;
+      background: transparent;
+      color: #4ECDC4;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    
+    .form {
+      background: #151515;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      border: 1px solid #222;
+      display: none;
+    }
+    
+    .form.show { display: block; }
+    
+    .form-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    
+    label {
+      flex: 1 1 100px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+      color: #888;
+      font-weight: 500;
+    }
+    
+    input {
+      padding: 10px 12px;
+      border: 1px solid #333;
+      border-radius: 6px;
+      background: #0d0d0d;
+      color: #fff;
+      font-size: 16px;
+      outline: none;
+    }
+    
+    input:focus { border-color: #4ECDC4; }
+    
+    .submit-btn {
+      width: 100%;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 8px;
+      background: #4ECDC4;
+      color: #000;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    
+    .cancel-btn {
+      padding: 12px 20px;
+      border: 1px solid #333;
+      border-radius: 8px;
+      background: transparent;
+      color: #888;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    
+    .empty {
+      text-align: center;
+      color: #555;
+      padding: 40px 20px;
+      font-size: 15px;
+    }
+    
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    
+    .card {
+      background: #151515;
+      border-radius: 10px;
+      padding: 16px;
+      border: 1px solid #222;
+    }
+    
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    
+    .card-date {
+      font-size: 14px;
+      font-weight: 600;
+      color: #4ECDC4;
+    }
+    
+    .delete-btn {
+      width: 24px;
+      height: 24px;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: #555;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    
+    .card-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    
+    .stat-value {
+      font-size: 18px;
+      font-weight: 600;
+      color: #fff;
+    }
+    
+    .stat-label {
+      font-size: 11px;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    
+    .weight-display {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    
+    .weight-value {
+      font-size: 24px;
+      font-weight: 600;
+      color: #fff;
+    }
+    
+    .weight-kg {
+      font-size: 14px;
+      color: #666;
+    }
+    
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    
+    .param-card {
+      background: #151515;
+      border-radius: 10px;
+      padding: 20px 16px;
+      border: 1px solid #222;
+      text-align: center;
+    }
+    
+    .param-value {
+      display: block;
+      font-size: 24px;
+      font-weight: 600;
+      color: #4ECDC4;
+      margin-bottom: 4px;
+    }
+    
+    .param-label {
+      font-size: 12px;
+      color: #666;
+    }
+    
+    .summary-box {
+      background: #151515;
+      border-radius: 10px;
+      padding: 20px;
+      border: 1px solid #222;
+    }
+    
+    .summary-box h3 {
+      font-size: 16px;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 12px;
+    }
+    
+    .summary-box p {
+      margin: 8px 0;
+      font-size: 14px;
+      color: #888;
+    }
+    
+    .chart-container {
+      background: #151515;
+      border-radius: 10px;
+      padding: 20px;
+      border: 1px solid #222;
+      margin-bottom: 16px;
+    }
+    
+    .chart-container h3 {
+      font-size: 15px;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 16px;
+    }
+    
+    .chart-wrap {
+      position: relative;
+      height: 250px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Running Tracker</h1>
+    <p class="subtitle">Base Building → Marathon</p>
+  </header>
+  
+  <nav>
+    <button class="nav-btn active" data-tab="runs">Runs</button>
+    <button class="nav-btn" data-tab="weight">Weight</button>
+    <button class="nav-btn" data-tab="params">Parameters</button>
+    <button class="nav-btn" data-tab="charts">Charts</button>
+  </nav>
+  
+  <main>
+    <!-- RUNS TAB -->
+    <div id="runs" class="tab active">
+      <div class="section-header">
+        <h2>Run Log</h2>
+        <button class="add-btn" id="toggleRunForm">+ Add Run</button>
+      </div>
+      
+      <form id="runForm" class="form">
+        <div class="form-row">
+          <label>Date<input type="date" id="runDate" required></label>
+          <label>Duration (min)<input type="number" step="0.1" id="runDuration" required></label>
+          <label>Distance (km)<input type="number" step="0.01" id="runDistance" required></label>
+        </div>
+        <div class="form-row">
+          <label>Avg HR<input type="number" id="runAvgHr" required></label>
+          <label>Max HR<input type="number" id="runMaxHr" required></label>
+          <label>Effort (1-10)<input type="number" min="1" max="10" id="runEffort" value="5" required></label>
+        </div>
+        <div class="form-row">
+          <label>Jog Speed (km/h)<input type="number" step="0.1" id="runJogSpeed" required></label>
+          <label>Walk Speed (km/h)<input type="number" step="0.1" id="runWalkSpeed" required></label>
+        </div>
+        <button type="submit" class="submit-btn">Save Run</button>
+      </form>
+      
+      <div id="runsList" class="list"></div>
+    </div>
+    
+    <!-- WEIGHT TAB -->
+    <div id="weight" class="tab">
+      <div class="section-header">
+        <h2>Weight Log</h2>
+        <button class="add-btn" id="toggleWeightForm">+ Add Weight</button>
+      </div>
+      
+      <form id="weightForm" class="form">
+        <div class="form-row">
+          <label>Date<input type="date" id="weightDate" required></label>
+          <label>Stones<input type="number" min="0" id="weightStones" required></label>
+          <label>Pounds<input type="number" min="0" max="13" step="0.5" id="weightPounds" required></label>
+        </div>
+        <button type="submit" class="submit-btn">Save Weight</button>
+      </form>
+      
+      <div id="weightsList" class="list"></div>
+    </div>
+    
+    <!-- PARAMS TAB -->
+    <div id="params" class="tab">
+      <div class="section-header">
+        <h2>Current Parameters</h2>
+        <button class="add-btn" id="toggleParamsForm">Edit</button>
+      </div>
+      
+      <div id="paramsDisplay" class="params-grid"></div>
+      
+      <div id="paramsForm" class="form">
+        <div class="form-row">
+          <label>Jog Speed Target (km/h)<input type="number" step="0.1" id="paramJogSpeed"></label>
+          <label>Walk Speed Target (km/h)<input type="number" step="0.1" id="paramWalkSpeed"></label>
+          <label>Training Week<input type="number" min="1" id="paramWeek"></label>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="cancel-btn" id="cancelParams">Cancel</button>
+          <button type="button" class="submit-btn" id="saveParams" style="flex:1">Save</button>
+        </div>
+      </div>
+      
+      <div id="summaryBox" class="summary-box"></div>
+    </div>
+    
+    <!-- CHARTS TAB -->
+    <div id="charts" class="tab">
+      <h2 style="margin-bottom:16px">Visualisations</h2>
+      <div id="chartsContent"></div>
+    </div>
+  </main>
+
+  <script>
+    // Storage
+    const KEYS = { runs: 'rt-runs', weights: 'rt-weights', params: 'rt-params' };
+    
+    let runs = JSON.parse(localStorage.getItem(KEYS.runs) || '[]');
+    let weights = JSON.parse(localStorage.getItem(KEYS.weights) || '[]');
+    let params = JSON.parse(localStorage.getItem(KEYS.params) || '{"jogSpeed":6.2,"walkSpeed":5.8,"trainingWeek":1}');
+    
+    const saveRuns = () => localStorage.setItem(KEYS.runs, JSON.stringify(runs));
+    const saveWeights = () => localStorage.setItem(KEYS.weights, JSON.stringify(weights));
+    const saveParams = () => localStorage.setItem(KEYS.params, JSON.stringify(params));
+    
+    // Helpers
+    const formatDate = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    const weightToKg = (st, lb) => (st * 6.35029 + lb * 0.453592).toFixed(1);
+    const today = () => new Date().toISOString().split('T')[0];
+    
+    // Tab switching
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+        if (btn.dataset.tab === 'charts') renderCharts();
+      });
+    });
+    
+    // Run form
+    document.getElementById('runDate').value = today();
+    document.getElementById('toggleRunForm').addEventListener('click', function() {
+      const form = document.getElementById('runForm');
+      form.classList.toggle('show');
+      this.textContent = form.classList.contains('show') ? '✕ Cancel' : '+ Add Run';
+    });
+    
+    document.getElementById('runForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      runs.push({
+        id: Date.now(),
+        date: document.getElementById('runDate').value,
+        duration: parseFloat(document.getElementById('runDuration').value),
+        distance: parseFloat(document.getElementById('runDistance').value),
+        avgHr: parseInt(document.getElementById('runAvgHr').value),
+        maxHr: parseInt(document.getElementById('runMaxHr').value),
+        effort: parseInt(document.getElementById('runEffort').value),
+        jogSpeed: parseFloat(document.getElementById('runJogSpeed').value),
+        walkSpeed: parseFloat(document.getElementById('runWalkSpeed').value)
+      });
+      runs.sort((a, b) => new Date(a.date) - new Date(b.date));
+      saveRuns();
+      e.target.reset();
+      document.getElementById('runDate').value = today();
+      document.getElementById('runEffort').value = 5;
+      document.getElementById('runForm').classList.remove('show');
+      document.getElementById('toggleRunForm').textContent = '+ Add Run';
+      renderRuns();
+    });
+    
+    function renderRuns() {
+      const list = document.getElementById('runsList');
+      if (runs.length === 0) {
+        list.innerHTML = '<p class="empty">No runs logged yet. Add your first run above.</p>';
+        return;
+      }
+      list.innerHTML = [...runs].reverse().map(r => `
+        <div class="card">
+          <div class="card-header">
+            <span class="card-date">${formatDate(r.date)}</span>
+            <button class="delete-btn" onclick="deleteRun(${r.id})">✕</button>
+          </div>
+          <div class="card-stats">
+            <div><span class="stat-value">${r.duration}</span><br><span class="stat-label">min</span></div>
+            <div><span class="stat-value">${r.distance}</span><br><span class="stat-label">km</span></div>
+            <div><span class="stat-value">${r.avgHr}</span><br><span class="stat-label">avg HR</span></div>
+            <div><span class="stat-value">${r.maxHr}</span><br><span class="stat-label">max HR</span></div>
+            <div><span class="stat-value">${r.jogSpeed}</span><br><span class="stat-label">jog km/h</span></div>
+            <div><span class="stat-value">${r.effort}/10</span><br><span class="stat-label">effort</span></div>
+          </div>
+        </div>
+      `).join('');
+    }
+    
+    window.deleteRun = (id) => {
+      runs = runs.filter(r => r.id !== id);
+      saveRuns();
+      renderRuns();
+    };
+    
+    // Weight form
+    document.getElementById('weightDate').value = today();
+    document.getElementById('toggleWeightForm').addEventListener('click', function() {
+      const form = document.getElementById('weightForm');
+      form.classList.toggle('show');
+      this.textContent = form.classList.contains('show') ? '✕ Cancel' : '+ Add Weight';
+    });
+    
+    document.getElementById('weightForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      weights.push({
+        id: Date.now(),
+        date: document.getElementById('weightDate').value,
+        stones: parseInt(document.getElementById('weightStones').value),
+        pounds: parseFloat(document.getElementById('weightPounds').value)
+      });
+      weights.sort((a, b) => new Date(a.date) - new Date(b.date));
+      saveWeights();
+      e.target.reset();
+      document.getElementById('weightDate').value = today();
+      document.getElementById('weightForm').classList.remove('show');
+      document.getElementById('toggleWeightForm').textContent = '+ Add Weight';
+      renderWeights();
+    });
+    
+    function renderWeights() {
+      const list = document.getElementById('weightsList');
+      if (weights.length === 0) {
+        list.innerHTML = '<p class="empty">No weights logged yet. Add your first entry above.</p>';
+        return;
+      }
+      list.innerHTML = [...weights].reverse().map(w => `
+        <div class="card">
+          <div class="card-header">
+            <span class="card-date">${formatDate(w.date)}</span>
+            <button class="delete-btn" onclick="deleteWeight(${w.id})">✕</button>
+          </div>
+          <div class="weight-display">
+            <span class="weight-value">${w.stones}st ${w.pounds}lb</span>
+            <span class="weight-kg">(${weightToKg(w.stones, w.pounds)} kg)</span>
+          </div>
+        </div>
+      `).join('');
+    }
+    
+    window.deleteWeight = (id) => {
+      weights = weights.filter(w => w.id !== id);
+      saveWeights();
+      renderWeights();
+    };
+    
+    // Params
+    function renderParams() {
+      document.getElementById('paramsDisplay').innerHTML = `
+        <div class="param-card"><span class="param-value">${params.jogSpeed}</span><span class="param-label">km/h jog target</span></div>
+        <div class="param-card"><span class="param-value">${params.walkSpeed}</span><span class="param-label">km/h walk target</span></div>
+        <div class="param-card"><span class="param-value">Week ${params.trainingWeek}</span><span class="param-label">of training</span></div>
+      `;
+      
+      let summary = `<h3>Quick Stats</h3><p>Total runs logged: <strong>${runs.length}</strong></p>`;
+      if (runs.length > 0) {
+        const last = runs[runs.length - 1];
+        summary += `<p>Latest avg HR: <strong>${last.avgHr} bpm</strong></p>`;
+        summary += `<p>Latest jog speed: <strong>${last.jogSpeed} km/h</strong></p>`;
+      }
+      if (weights.length > 0) {
+        const last = weights[weights.length - 1];
+        summary += `<p>Current weight: <strong>${last.stones}st ${last.pounds}lb</strong></p>`;
+      }
+      document.getElementById('summaryBox').innerHTML = summary;
+    }
+    
+    document.getElementById('toggleParamsForm').addEventListener('click', () => {
+      document.getElementById('paramsForm').classList.add('show');
+      document.getElementById('paramsDisplay').style.display = 'none';
+      document.getElementById('paramJogSpeed').value = params.jogSpeed;
+      document.getElementById('paramWalkSpeed').value = params.walkSpeed;
+      document.getElementById('paramWeek').value = params.trainingWeek;
+    });
+    
+    document.getElementById('cancelParams').addEventListener('click', () => {
+      document.getElementById('paramsForm').classList.remove('show');
+      document.getElementById('paramsDisplay').style.display = 'grid';
+    });
+    
+    document.getElementById('saveParams').addEventListener('click', () => {
+      params.jogSpeed = parseFloat(document.getElementById('paramJogSpeed').value);
+      params.walkSpeed = parseFloat(document.getElementById('paramWalkSpeed').value);
+      params.trainingWeek = parseInt(document.getElementById('paramWeek').value);
+      saveParams();
+      document.getElementById('paramsForm').classList.remove('show');
+      document.getElementById('paramsDisplay').style.display = 'grid';
+      renderParams();
+    });
+    
+    // Charts
+    let charts = [];
+    
+    function renderCharts() {
+      charts.forEach(c => c.destroy());
+      charts = [];
+      
+      const container = document.getElementById('chartsContent');
+      
+      if (runs.length < 2) {
+        container.innerHTML = '<p class="empty">Log at least 2 runs to see charts.</p>';
+        return;
+      }
+      
+      container.innerHTML = `
+        <div class="chart-container">
+          <h3>Jog Speed vs Average HR</h3>
+          <div class="chart-wrap"><canvas id="chart1"></canvas></div>
+        </div>
+        <div class="chart-container">
+          <h3>Heart Rate Trend</h3>
+          <div class="chart-wrap"><canvas id="chart2"></canvas></div>
+        </div>
+        ${weights.length >= 2 ? '<div class="chart-container"><h3>Weight Trend</h3><div class="chart-wrap"><canvas id="chart3"></canvas></div></div>' : ''}
+      `;
+      
+      const labels = runs.map(r => formatDate(r.date));
+      
+      charts.push(new Chart(document.getElementById('chart1'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Jog Speed (km/h)', data: runs.map(r => r.jogSpeed), borderColor: '#4ECDC4', backgroundColor: '#4ECDC4', yAxisID: 'y', tension: 0.1 },
+            { label: 'Avg HR (bpm)', data: runs.map(r => r.avgHr), borderColor: '#FF6B6B', backgroundColor: '#FF6B6B', yAxisID: 'y1', tension: 0.1 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#888' } } },
+          scales: {
+            x: { ticks: { color: '#888' }, grid: { color: '#333' } },
+            y: { position: 'left', ticks: { color: '#4ECDC4' }, grid: { color: '#333' } },
+            y1: { position: 'right', ticks: { color: '#FF6B6B' }, grid: { drawOnChartArea: false } }
+          }
+        }
+      }));
+      
+      charts.push(new Chart(document.getElementById('chart2'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Avg HR', data: runs.map(r => r.avgHr), borderColor: '#FF6B6B', backgroundColor: '#FF6B6B', tension: 0.1 },
+            { label: 'Max HR', data: runs.map(r => r.maxHr), borderColor: '#FFE66D', backgroundColor: '#FFE66D', tension: 0.1 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#888' } } },
+          scales: {
+            x: { ticks: { color: '#888' }, grid: { color: '#333' } },
+            y: { ticks: { color: '#888' }, grid: { color: '#333' } }
+          }
+        }
+      }));
+      
+      if (weights.length >= 2) {
+        charts.push(new Chart(document.getElementById('chart3'), {
+          type: 'line',
+          data: {
+            labels: weights.map(w => formatDate(w.date)),
+            datasets: [{ label: 'Weight (kg)', data: weights.map(w => parseFloat(weightToKg(w.stones, w.pounds))), borderColor: '#4ECDC4', backgroundColor: '#4ECDC4', tension: 0.1 }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#888' } } },
+            scales: {
+              x: { ticks: { color: '#888' }, grid: { color: '#333' } },
+              y: { ticks: { color: '#888' }, grid: { color: '#333' } }
+            }
+          }
+        }));
+      }
+    }
+    
+    // Init
+    renderRuns();
+    renderWeights();
+    renderParams();
+  </script>
+</body>
+</html>
